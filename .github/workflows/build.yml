@@ -4,13 +4,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - run: unzip -o KingdomClash.zip && cd KingdomClash && mvn -B clean package
+      - run: mvn -B clean package
       - uses: actions/upload-artifact@v4
         with:
           name: KingdomClash-jar
-          path: KingdomClash/target/*.jar
+          path: target/*.jar
