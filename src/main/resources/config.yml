@@ -4,3 +4,4 @@ points-to-win: 1000
 match-minutes: 20     # Boss Hunt is always 12
 boss-type: WARDEN     # WARDEN or RAVAGER
 boss-health: 600
+map-theme: OVERWORLD # OVERWORLD or END (blue half; red half is always Nether)

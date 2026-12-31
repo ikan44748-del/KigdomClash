@@ -9,6 +9,8 @@ Build: `mvn clean package`, then copy `target/KingdomClash-1.0.0.jar` to `plugin
 
 For solo testing turn on Test Mode, start, then use Dummy, Instant Kit and Full Ultimate.
 
+Map themes: `/kc buildmap end` (End vs Nether) or `/kc buildmap overworld`. The choice is saved and used by the admin panel button.
+
 ## Controls
 Right-click the kit item (Archer: dagger, Engineer: wrench) = primary. Sneak + right-click = secondary. Q or F = ultimate.
 Left-click the enemy beacon to damage the Core. Right-click the lodestone to upgrade. Right-click the supply chest to claim it.

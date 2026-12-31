@@ -23,6 +23,7 @@ public class Arena {
     private BukkitTask task;
     private Closeable stream;
     private boolean loading;
+    private boolean end; // blue half themed as The End
 
     Arena(KingdomClash plugin) {
         this.plugin = plugin;
@@ -84,6 +85,7 @@ public class Arena {
         int oy = Math.max(w.getMinHeight() - LOW, Math.min(w.getMaxHeight() - HIGH - 1, admin.getLocation().getBlockY() - 1));
         plugin.getConfig().set("arena", null);
         plugin.saveConfig();
+        end = "END".equalsIgnoreCase(plugin.getConfig().getString("map-theme"));
         design();
         plugin.msg(admin, "&eMemuatkan chunk...");
         loadChunks(w, ox, oz, () -> place(admin, w, ox, oy, oz));
@@ -285,12 +287,13 @@ public class Arena {
         boolean grass = blue ? !(x > 107 && hash(x, z) < (x - 107) * 65) : x < 143 && hash(x, z) < (143 - x) * 65;
         int lane = laneDistance(z), rx = blue ? river(z) : 250 - river(z);
         boolean path = lane <= 2 && x > 49 && x < 201;
+        if (end && blue) return endTerrain(x, y, z, grass, path, lane);
         boolean water = blue && Math.abs(x - rx) <= 2 && !edge;
         boolean fissure = !blue && Math.abs(x - rx) <= 1;
         if (y > 1) return Material.AIR;
         if (y == 1) {
             if (path || water || fissure || hash(z, x) > 90) return Material.AIR;
-            if (!grass) return Material.CRIMSON_ROOTS;
+            if (!grass) return end && x > 129 && x < 143 && hash(x, z) < (143 - x) * 65 ? Material.AIR : Material.CRIMSON_ROOTS;
             return hash(z, x) < 12 ? Material.POPPY : hash(z, x) < 24 ? Material.CORNFLOWER : Material.SHORT_GRASS;
         }
         if (water && y >= -1) return y == 0 && lane <= 3 ? Material.OAK_PLANKS : Material.WATER;
@@ -298,11 +301,24 @@ public class Arena {
         if (y == 0) {
             if (fissure && lane > 3) return Material.MAGMA_BLOCK;
             if (path) return blue ? Material.GRAVEL : Material.BLACKSTONE;
-            if (grass) return Material.GRASS_BLOCK;
+            if (grass) return end ? Material.END_STONE : Material.GRASS_BLOCK;
             return Math.sin(x / 9.0) + Math.cos(z / 11.0) > 0.6 ? Material.WARPED_NYLIUM : Material.CRIMSON_NYLIUM;
         }
         if (!blue) return Material.NETHERRACK;
         return y >= -3 ? Material.DIRT : Material.STONE;
+    }
+
+    /** End half: end stone ground, purpur roads and a flat glass "void stream". */
+    private Material endTerrain(int x, int y, int z, boolean clean, boolean path, int lane) {
+        boolean stream = Math.abs(x - river(z)) <= 2;
+        if (y > 1) return Material.AIR;
+        if (y == 1) return clean && !path && !stream && hash(z, x) < 6 ? Material.END_ROD : Material.AIR;
+        if (stream && y == 0) return lane <= 3 ? Material.PURPUR_BLOCK : Material.PURPLE_STAINED_GLASS;
+        if (stream && y == -1) return Material.BLACK_CONCRETE;
+        if (y < 0) return Material.END_STONE;
+        if (!clean) return Material.CRIMSON_NYLIUM;
+        if (path) return Material.END_STONE_BRICKS;
+        return hash(x, z) < 40 ? Material.OBSIDIAN : Material.END_STONE;
     }
 
     private void design() {
@@ -311,9 +327,9 @@ public class Arena {
         for (int lane : new int[]{45, 205}) {
             for (int x = 119; x <= 131; x++) {
                 for (int w = -3; w <= 3; w++) {
-                    put(x, 0, lane + w, x < MID ? Material.STONE_BRICKS : Material.RED_NETHER_BRICKS);
+                    put(x, 0, lane + w, x >= MID ? Material.RED_NETHER_BRICKS : end ? Material.PURPUR_BLOCK : Material.STONE_BRICKS);
                     if (Math.abs(w) == 3 && x >= 121 && x <= 129)
-                        put(x, 1, lane + w, x < MID ? Material.STONE_BRICK_WALL : Material.RED_NETHER_BRICK_WALL);
+                        put(x, 1, lane + w, x >= MID ? Material.RED_NETHER_BRICK_WALL : end ? Material.END_STONE_BRICK_WALL : Material.STONE_BRICK_WALL);
                 }
             }
         }
@@ -323,7 +339,8 @@ public class Arena {
                 put(x, 0, z, hash(x, z) < 300 ? Material.CRYING_OBSIDIAN : Material.POLISHED_BLACKSTONE_BRICKS);
                 put(x, 1, z, Material.AIR);
             }
-        fortress(25, 1, Material.STONE_BRICKS, Material.QUARTZ_BRICKS, Material.WATER, Material.BLUE_STAINED_GLASS, Material.BLUE_WOOL);
+        fortress(25, 1, end ? Material.END_STONE_BRICKS : Material.STONE_BRICKS, end ? Material.PURPUR_BLOCK : Material.QUARTZ_BRICKS,
+                end ? Material.PURPLE_STAINED_GLASS : Material.WATER, Material.BLUE_STAINED_GLASS, Material.BLUE_WOOL);
         fortress(225, -1, Material.RED_NETHER_BRICKS, Material.OBSIDIAN, Material.LAVA, Material.RED_STAINED_GLASS, Material.RED_WOOL);
         forests();
     }
@@ -382,7 +399,11 @@ public class Arena {
             int x = 52 + r.nextInt(60), z = 4 + r.nextInt(SIZE - 8), height = 4 + r.nextInt(3);
             if (laneDistance(z) < 8 || Math.abs(x - river(z)) < 5) continue;
             boolean cherry = r.nextInt(4) == 0;
-            tree(x, z, height, cherry ? Material.CHERRY_LOG : Material.OAK_LOG, cherry ? Material.CHERRY_LEAVES : Material.OAK_LEAVES);
+            if (!end) tree(x, z, height, cherry ? Material.CHERRY_LOG : Material.OAK_LOG, cherry ? Material.CHERRY_LEAVES : Material.OAK_LEAVES);
+            else if (cherry) { // obsidian spike
+                for (int y = 1; y <= height * 2; y++) put(x, y, z, Material.OBSIDIAN);
+                put(x, height * 2 + 1, z, Material.END_ROD);
+            } else tree(x, z, height, Material.PURPUR_PILLAR, Material.PURPLE_WOOL); // chorus-style tree
             int mx = 250 - x; // mirrored cover keeps both halves fair
             if (r.nextBoolean()) {
                 for (int y = 1; y <= height * 2; y++) put(mx, y, z, Material.BASALT);

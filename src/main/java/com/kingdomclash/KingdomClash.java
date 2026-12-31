@@ -59,7 +59,13 @@ public class KingdomClash extends JavaPlugin {
             }
             case "admin", "start", "stop", "setlobby", "buildmap", "undomap", "reload" -> {
                 if (!p.hasPermission("kingdomclash.admin")) msg(p, "&cTiada kebenaran.");
-                else admin(p, sub);
+                else {
+                    if (sub.equals("buildmap") && args.length > 1) {
+                        getConfig().set("map-theme", args[1].equalsIgnoreCase("end") ? "END" : "OVERWORLD");
+                        saveConfig();
+                    }
+                    admin(p, sub);
+                }
             }
             default -> msg(p, "/kc <join|leave|kit|admin|start|stop|setlobby|buildmap|undomap|reload>");
         }
@@ -106,6 +112,7 @@ public class KingdomClash extends JavaPlugin {
                     .stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("join")) return List.of("red", "blue");
+        if (args.length == 2 && args[0].equalsIgnoreCase("buildmap")) return List.of("end", "overworld");
         return List.of();
     }
 }
