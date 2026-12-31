@@ -1,0 +1,6 @@
+team-size: 7          # 7 or 8
+mode: CLASSIC         # CLASSIC, DOMINATION, SIEGE, BOSSHUNT
+points-to-win: 1000
+match-minutes: 20     # Boss Hunt is always 12
+boss-type: WARDEN     # WARDEN or RAVAGER
+boss-health: 600
